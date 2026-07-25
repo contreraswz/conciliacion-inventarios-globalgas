@@ -6,7 +6,7 @@
 > Este repositorio presenta una **simulación técnica y un caso de estudio** basado en una solución real desarrollada por el autor para la empresa **Global Gas**.
 >
 > Dada la sensibilidad comercial y la confidencialidad de la información operativa, **todos los datos, nombres de plantas, rutas, productos y volúmenes presentados en este repositorio son sintéticos, anonimizados y generados exclusivamente para fines demostrativos**.
->
+> 
 > El objetivo de este proyecto es exhibir la **metodología analítica, la arquitectura de la solución y el dominio técnico** en SQL y VBA para resolver problemas complejos de reconciliación masiva de datos.
 
 ---
@@ -21,9 +21,11 @@ Desarrollar un sistema automatizado de conciliación analítica para auditar y c
 * **Excel & VBA (Macros):** Automatización de reglas de negocio, lógica de reconciliación y generación de reportes de auditoría.
 * **Análisis de Operaciones:** Auditoría de variaciones físicas vs. teóricas en inventarios.
 
+---
+
 ## 📐 Arquitectura de la Solución
 
-[ Registros Operativos ] ──> [ Pipeline de Limpieza SQL ] ──> [ Macros VBA / Reconciliación ] ──> [ Reporte de Auditoría ]
+![Diagrama de Flujo del Proceso de Conciliación](docs/assets/flujo_proceso.png)
 
 ---
 
