@@ -1,25 +1,24 @@
 -- =============================================================================
--- PROYECTO: Conciliación Analítica de Inventarios y Control de Mermas
+-- PROYECTO: Conciliación Analítica de Inventarios (Caso de Estudio)
 -- ARCHIVO: 01_conciliacion_inventarios.sql
--- DESCRIPCIÓN: Extracción, limpieza y consolidación de lecturas teóricas vs. físicas
+-- DESCRIPCIÓN: Extracción, limpieza y cruce entre inventarios físicos vs. teóricos
 -- AUTOR: Edwin Contreras
 -- =============================================================================
 
--- 1. Limpieza y preparación de la tabla de inventario físico diario
+-- 1. Agregación de lecturas de inventario físico por planta y producto
 WITH inventario_fisico_clean AS (
     SELECT 
         CAST(fecha_registro AS DATE) AS fecha,
         UPPER(TRIM(id_planta)) AS id_planta,
         UPPER(TRIM(id_producto)) AS id_producto,
-        SUM(cantidad_kg) AS kg_fisicos_reportados,
-        COUNT(DISTINCT id_conteo) AS num_lecturas
+        SUM(cantidad_kg) AS kg_fisicos_reportados
     FROM stg_inventario_fisico
     WHERE fecha_registro IS NOT NULL
       AND cantidad_kg >= 0
     GROUP BY CAST(fecha_registro AS DATE), UPPER(TRIM(id_planta)), UPPER(TRIM(id_producto))
 ),
 
--- 2. Consolidación de salidas y cargas teóricas del sistema
+-- 2. Consolidación de salidas y cargas teóricas registradas en el sistema
 despachos_teoricos AS (
     SELECT 
         CAST(fecha_despacho AS DATE) AS fecha,
@@ -31,18 +30,18 @@ despachos_teoricos AS (
     GROUP BY CAST(fecha_despacho AS DATE), UPPER(TRIM(id_planta)), UPPER(TRIM(id_producto))
 )
 
--- 3. Cruce relacional y cálculo inicial de discrepancias (Mermas / Excedentes)
+-- 3. Salida Final: Estructura de 8 columnas lista para consumo en Excel/VBA
 SELECT 
-    f.fecha,
-    f.id_planta,
-    f.id_producto,
-    f.kg_fisicos_reportados,
-    COALESCE(t.kg_teoricos_despachados, 0) AS kg_teoricos_despachados,
+    f.fecha,                                                  -- Columna 1
+    f.id_planta,                                              -- Columna 2
+    f.id_producto,                                            -- Columna 3
+    f.kg_fisicos_reportados,                                  -- Columna 4
+    COALESCE(t.kg_teoricos_despachados, 0) AS kg_teoricos,    -- Columna 5
     
-    -- Diferencia bruta en Kilogramos (Físico - Teórico)
+    -- Columna 6: Diferencia en Kilogramos (Físico - Teórico)
     (f.kg_fisicos_reportados - COALESCE(t.kg_teoricos_despachados, 0)) AS diferencia_kg,
     
-    -- Porcentaje de variación
+    -- Columna 7: Porcentaje de variación relativo
     ROUND(
         CASE 
             WHEN COALESCE(t.kg_teoricos_despachados, 0) = 0 THEN 0
@@ -50,12 +49,8 @@ SELECT
         END, 2
     ) AS variacion_pct,
 
-    -- Clasificación inicial de auditoría (Tolerancia estándar del ±1.5%)
-    CASE 
-        WHEN ABS((f.kg_fisicos_reportados - COALESCE(t.kg_teoricos_despachados, 0))) <= 50 THEN 'NORMAL'
-        WHEN (f.kg_fisicos_reportados - COALESCE(t.kg_teoricos_despachados, 0)) < -50 THEN 'ALERTA: MERMA CRÍTICA'
-        ELSE 'ALERTA: SOBRANTE NO REGISTRADO'
-    END AS estatus_auditoria
+    -- Columna 8: Campo base que será sobrescrito/auditado por la Macro VBA
+    'PENDIENTE_EVALUACION' AS estatus_auditoria
 
 FROM inventario_fisico_clean f
 LEFT JOIN despachos_teoricos t 
